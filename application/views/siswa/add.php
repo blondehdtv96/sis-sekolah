@@ -23,6 +23,22 @@
                   </div>
 
                   <div class="form-group">
+                      <label class="col-sm-2 control-label">Username</label>
+
+                      <div class="col-sm-9">
+                        <input type="text" name="username" class="form-control" placeholder="Masukkan Username">
+                      </div>
+                  </div>
+
+                  <div class="form-group">
+                      <label class="col-sm-2 control-label">Password</label>
+
+                      <div class="col-sm-9">
+                        <input type="password" name="password" class="form-control" placeholder="Masukkan Password">
+                      </div>
+                  </div>
+
+                  <div class="form-group">
                       <label class="col-sm-2 control-label">Nama</label>
 
                       <div class="col-sm-9">

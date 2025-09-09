@@ -8,39 +8,22 @@
 			parent::__construct();
 			//checkAksesModule();
 			$this->load->library('ssp');
-			//$this->load->model();
+			$this->load->model('model_walikelas');
 		}
 
 		function data()
 		{
-		// $sql = "SELECT tg.nama_guru, tk.nama_kelas, tw.id_walikelas, tw.id_tahun_akademik, tj.nama_jurusan, 				ttk.nama_tingkatan, tta.tahun_akademik
-		// 	FROM tbl_walikelas AS tw, tbl_kelas AS tk, tbl_guru AS tg, tbl_jurusan AS tj, tbl_tingkatan_kelas AS ttk, 		tbl_tahun_akademik AS tta
-		// 	WHERE tw.kd_kelas = tk.kd_kelas AND tw.id_guru = tg.id_guru AND tk.kd_jurusan = tj.kd_jurusan AND 				tk.kd_tingkatan = ttk.kd_tingkatan AND tw.id_tahun_akademik = tta.id_tahun_akademik"
-
-		// Biasanya menggunakan query untuk mengambil nama dari tabel yang berbeda tapi saling berelasi,
-		// karena terlalu panjang, harus menggunakan foreach lagi dan menurut saya sepertinya 
-		//tidak bisa melakukan foreach di datatable, maka saya menggunaka create view kita bisa membuat query tersebut menjadi sebuah table
-
 			// nama table
-			$table      = 'view_walikelas';
+			$table      = 'tbl_walikelas';
 			// nama PK
 			$primaryKey = 'id_walikelas';
 			// list field yang mau ditampilkan
 			$columns    = array(
 				//tabel db(kolom di database) => dt(nama datatable di view)
-				array('db' => 'nama_kelas', 'dt' => 'nama_kelas'),
-		        array('db' => 'nama_jurusan', 'dt' => 'nama_jurusan'),
-		        array('db' => 'nama_tingkatan', 'dt' => 'nama_tingkatan'),
-		        // menampilkan combobox berisi guru
-		        array(
-		        	 'db' => 'id_walikelas', 
-		        	 'dt' => 'nama_guru',
-		        	 'formatter' => function ($d) {
-		        	 	$walikelas = $this->db->get_where('tbl_walikelas',array('id_walikelas'=>$d))->row_array();
-
-	                  	return cmb_dinamis('guru', 'tbl_guru', 'nama_guru', 'id_guru', $walikelas['id_guru'], "id='guru$d' onchange='updateWalikelas($d)'");
-		        	 }
-		        	),
+				array('db' => 'id_walikelas', 'dt' => 'id_walikelas'),
+				array('db' => 'id_guru', 'dt' => 'id_guru'),
+				array('db' => 'kd_kelas', 'dt' => 'kd_kelas'),
+				array('db' => 'id_tahun_akademik', 'dt' => 'id_tahun_akademik'),
 		    );
 
 			$sql_details = array(
@@ -50,14 +33,9 @@
 				'host' => $this->db->hostname
 		    );
 
-			// mengambil nilai tahun akdemik berdasarakn tahun akademik aktif menggunkan helper get_tahun_akademik()
-		    $where = "tahun_akademik='".get_tahun_akademik('tahun_akademik')."'";
-
-		    // karena memasukan parameter $where maka meggunakan ssp::complex bukan yang simple lagi
 		    echo json_encode(
-		     	SSP::complex($_GET, $sql_details, $table, $primaryKey, $columns, $where)
+		     	SSP::simple($_GET, $sql_details, $table, $primaryKey, $columns)
 		     );
-
 		}
 
 		function index()
@@ -71,6 +49,51 @@
 			$id_guru	  = $_GET['id_guru'];
 			$this->db->where('id_walikelas', $id_walikelas);
 			$this->db->update('tbl_walikelas', array('id_guru' => $id_guru));
+		}
+
+		function add()
+		{
+			if (isset($_POST['submit'])) {
+				$this->model_walikelas->save();
+				redirect('walikelas');
+			} else {
+				$this->load->model('model_tahunakademik');
+				$data['tahun_akademik'] = $this->model_tahunakademik->get_active_year();
+				$data['available_teachers'] = $this->model_walikelas->get_available_teachers();
+				$data['available_classes'] = $this->model_walikelas->get_available_classes();
+				$this->template->load('template', 'walikelas/add', $data);
+			}
+		}
+
+		function edit()
+		{
+			if (isset($_POST['submit'])) {
+				$this->model_walikelas->update();
+				redirect('walikelas');
+			} else {
+				$id_walikelas = $this->uri->segment(3);
+				$this->load->model('model_tahunakademik');
+				$data['tahun_akademik'] = $this->model_tahunakademik->get_active_year();
+				$data['walikelas'] = $this->model_walikelas->get_by_id($id_walikelas);
+				$data['available_teachers'] = $this->model_walikelas->get_available_teachers();
+				$data['available_classes'] = $this->model_walikelas->get_available_classes();
+				$this->template->load('template', 'walikelas/edit', $data);
+			}
+		}
+
+		function delete()
+		{
+			$id_walikelas = $this->uri->segment(3);
+			if (!empty($id_walikelas)) {
+				$this->model_walikelas->delete($id_walikelas);
+			}
+			redirect('walikelas');
+		}
+
+		function get_walikelas_data()
+		{
+			$walikelas_data = $this->model_walikelas->get_walikelas_detail();
+			echo json_encode($walikelas_data);
 		}
 
 	}

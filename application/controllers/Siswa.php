@@ -4,17 +4,16 @@
 	{
 		private $filename = "import_data"; // nama file .csv
 		
-		function __construct() 
+		function __construct()
 		{
 			parent::__construct();
-			//checkAksesModule();
+			checkAksesModule();
 			$this->load->library('ssp');
 			$this->load->model('model_siswa');
 		}
 
 		function data()
 		{
-
 			// nama table
 			$table      = 'tbl_siswa';
 			// nama PK
@@ -22,7 +21,7 @@
 			// list field yang mau ditampilkan
 			$columns    = array(
 				//tabel db(kolom di database) => dt(nama datatable di view)
-				array('db' => 'foto', 
+				array('db' => 'foto',
 					  'dt' => 'foto',
 					  'formatter' => function($d) {
 					  		return "<img width='20px' src='".base_url()."/uploads/".$d."'>";
@@ -37,7 +36,7 @@
 		              'db' => 'nisn',
 		              'dt' => 'aksi',
 		              'formatter' => function($d) {
-		               		return anchor('siswa/edit/'.$d, '<i class="fa fa-edit"></i>', 'class="btn btn-xs btn-primary" data-placement="top" title="Edit"').' 
+		               		return anchor('siswa/edit/'.$d, '<i class="fa fa-edit"></i>', 'class="btn btn-xs btn-primary" data-placement="top" title="Edit"').'
 		               		'.anchor('siswa/delete/'.$d, '<i class="fa fa-times fa fa-white"></i>', 'class="btn btn-xs btn-danger" data-placement="top" title="Delete"');
 		            }
 		        )
@@ -50,8 +49,15 @@
 				'host' => $this->db->hostname
 		    );
 
+		    // Add WHERE clause for students to only see their class
+		    $where = "";
+		    if ($this->session->userdata('id_level_user') == 4) { // Student level
+		    	$kd_kelas = $this->session->userdata('kd_kelas');
+		    	$where = "kd_kelas = '$kd_kelas'";
+		    }
+
 		    echo json_encode(
-		     	SSP::simple($_GET, $sql_details, $table, $primaryKey, $columns)
+		     	SSP::simple($_GET, $sql_details, $table, $primaryKey, $columns, $where)
 		     );
 
 		}
@@ -286,28 +292,75 @@
 			//$querynaik = "UPDATE tbl_siswa SET kd_kelas = '8-A1' WHERE nisn = '18SI1000' AND kd_kelas = '$kelas'"
 		}
 
-		// function loadDataSiswa()
-		// {
-		// 	$kelas 	= $_GET['kd_kelas'];
+		function profile()
+		{
+			if ($this->session->userdata('id_level_user') != 4) {
+				redirect('tampilan_utama');
+			}
 
-		// 	echo "<table class='table table-striped table-bordered table-hover table-full-width dataTable'>
-		// 			<tr>
-		// 				<th width=100 class='text-center'>nisn</th>
-		// 				<th>NAMA</th>
-		// 				<th class='text-center'>NILAI</th>
-		// 			</tr>";
+			if (isset($_POST['submit'])) {
+				$uploadFoto = $this->upload_foto_siswa();
+				$this->model_siswa->update($uploadFoto);
+				$this->session->set_flashdata('success', 'Profile berhasil diupdate');
+				redirect('siswa/profile');
+			} else {
+				$nisn = $this->session->userdata('nisn');
+				$data['siswa'] = $this->db->get_where('tbl_siswa', array('nisn' => $nisn))->row_array();
+				$this->template->load('template', 'siswa/profile', $data);
+			}
+		}
 
-		// 	$this->db->where('kd_kelas', $kelas);
-		// 	$siswa = $this->db->get('tbl_siswa');
-		// 	foreach ($siswa->result() as $row) {
-		// 		echo "<tr>
-		// 				<td class='text-center'>$row->nisn</td>
-		// 				<td>$row->nama</td>
-		// 				<td class='text-center'>".anchor('siswa/nilai_siswa/'.$row->nisn, '<i class="fa fa-eye" aria-hidden="true"></i>')."</td>
-		// 			 </tr>";
-		// 	}
-		// 	echo "</table>";
-		// }
+		function dashboard()
+		{
+			if ($this->session->userdata('id_level_user') != 4) {
+				redirect('tampilan_utama');
+			}
+
+			$nisn = $this->session->userdata('nisn');
+
+			// Get student info
+			$data['siswa'] = $this->db->get_where('tbl_siswa', array('nisn' => $nisn))->row_array();
+
+			// Get grades data for charts
+			$sql = "SELECT ts.nama, tm.nama_mapel, tn.nilai
+					FROM tbl_nilai AS tn, tbl_jadwal AS tj, tbl_mapel AS tm, tbl_siswa AS ts
+					WHERE tn.id_jadwal = tj.id_jadwal AND tj.kd_mapel = tm.kd_mapel AND tn.nisn = ts.nisn AND tn.nisn = '$nisn'";
+			$data['nilai_siswa'] = $this->db->query($sql);
+
+			$this->template->load('template', 'siswa/dashboard', $data);
+		}
+
+		function change_password()
+		{
+			if ($this->session->userdata('id_level_user') != 4) {
+				redirect('tampilan_utama');
+			}
+
+			if (isset($_POST['submit'])) {
+				$old_password = md5($this->input->post('old_password'));
+				$new_password = $this->input->post('new_password');
+				$confirm_password = $this->input->post('confirm_password');
+
+				$nisn = $this->session->userdata('nisn');
+				$siswa = $this->db->get_where('tbl_siswa', array('nisn' => $nisn))->row_array();
+
+				if ($old_password != $siswa['password']) {
+					$this->session->set_flashdata('error', 'Password lama salah');
+					redirect('siswa/change_password');
+				}
+
+				if ($new_password != $confirm_password) {
+					$this->session->set_flashdata('error', 'Konfirmasi password tidak cocok');
+					redirect('siswa/change_password');
+				}
+
+				$this->model_siswa->update_password($nisn, $new_password);
+				$this->session->set_flashdata('success', 'Password berhasil diubah');
+				redirect('siswa/profile');
+			} else {
+				$this->template->load('template', 'siswa/change_password');
+			}
+		}
 
 	}
 

@@ -37,6 +37,12 @@
 		 	$this->db->update($this->table, $data);
 		}
 
+		// Get active academic year
+		function get_active_year()
+		{
+		 	return $this->db->get_where('tbl_tahun_akademik', array('is_aktif' => 'Y'))->row();
+		}
+
 	}
 
 ?>

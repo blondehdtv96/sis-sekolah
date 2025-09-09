@@ -9,48 +9,33 @@
 			//checkAksesModule();
 			$this->load->library('ssp');
 			$this->load->model('model_user');
+			$this->load->helper('url');
 		}
 
 		function data()
 		{
+			$this->db->select('tu.id_user, tu.nama_lengkap, tu.foto, tlu.nama_level');
+			$this->db->from('tbl_user tu');
+			$this->db->join('tbl_level_user tlu', 'tu.id_level_user = tlu.id_level_user');
+			$query = $this->db->get();
 
-			// nama table
-			$table      = 'view_user';
-			// nama PK
-			$primaryKey = 'id_user';
-			// list field yang mau ditampilkan
-			$columns    = array(
-				//tabel db(kolom di database) => dt(nama datatable di view)
-				array('db' => 'foto', 
-					  'dt' => 'foto',
-					  'formatter' => function($d) {
-					  		return "<img width='20px' src='".base_url()."/uploads/".$d."'>";
-					  }
-				),
-		        array('db' => 'nama_lengkap', 'dt' => 'nama_lengkap'),
-		        array('db' => 'nama_level', 'dt' => 'nama_level'),
-		        //untuk menampilkan aksi(edit/delete dengan parameter id user)
-		        array(
-		              'db' => 'id_user',
-		              'dt' => 'aksi',
-		              'formatter' => function($d) {
-		               		return anchor('user/edit/'.$d, '<i class="fa fa-edit"></i>', 'class="btn btn-xs btn-primary" data-placement="top" title="Edit"').' 
-		               		'.anchor('user/delete/'.$d, '<i class="fa fa-times fa fa-white"></i>', 'class="btn btn-xs btn-danger" data-placement="top" title="Delete"');
-		            }
-		        )
-		    );
+			$data = array();
+			foreach ($query->result() as $row) {
+				$data[] = array(
+					'foto' => "<img width='20px' src='".base_url()."/uploads/".$row->foto."'>",
+					'nama_lengkap' => $row->nama_lengkap,
+					'nama_level' => $row->nama_level,
+					'aksi' => '<a href="'.site_url('user/edit/'.$row->id_user).'" class="btn btn-xs btn-primary" data-placement="top" title="Edit"><i class="fa fa-edit"></i></a> <a href="'.site_url('user/delete/'.$row->id_user).'" class="btn btn-xs btn-danger" data-placement="top" title="Delete"><i class="fa fa-times fa fa-white"></i></a>'
+				);
+			}
 
-			$sql_details = array(
-				'user' => $this->db->username,
-				'pass' => $this->db->password,
-				'db'   => $this->db->database,
-				'host' => $this->db->hostname
-		    );
-
-		    echo json_encode(
-		     	SSP::simple($_GET, $sql_details, $table, $primaryKey, $columns)
-		     );
-
+			$this->output->set_content_type('application/json');
+			echo json_encode(array(
+				'draw' => isset($_GET['draw']) ? intval($_GET['draw']) : 0,
+				'recordsTotal' => $query->num_rows(),
+				'recordsFiltered' => $query->num_rows(),
+				'data' => $data
+			));
 		}
 
 		function index()
@@ -86,7 +71,7 @@
 		{
 			$kode_user = $this->uri->segment(3);
 			if (!empty($kode_user)) {
-				$this->db->where('kd_user', $kode_user);
+				$this->db->where('id_user', $kode_user);
 				$this->db->delete('tbl_user');
 			}
 			redirect('user');

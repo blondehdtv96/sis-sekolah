@@ -10,6 +10,8 @@
 			$data = array(
 				//tabel di database => name di form
 				'nisn'           => $this->input->post('nisn', TRUE),
+				'username'       => $this->input->post('username', TRUE),
+				'password'       => md5($this->input->post('password', TRUE)),
 				'nama'          => $this->input->post('nama', TRUE),
 				'tanggal_lahir' => $this->input->post('tanggal_lahir', TRUE),
 				'tempat_lahir'  => $this->input->post('tempat_lahir', TRUE),
@@ -35,6 +37,7 @@
 			if (empty($foto)) {
 				//update tanpa foto
 				$data = array(
+					'username'      => $this->input->post('username', TRUE),
 					'nama'          => $this->input->post('nama', TRUE),
 					'tanggal_lahir' => $this->input->post('tanggal_lahir', TRUE),
 					'tempat_lahir'  => $this->input->post('tempat_lahir', TRUE),
@@ -45,6 +48,7 @@
 			} else {
 				//update dengan foto
 				$data = array(
+					'username'      => $this->input->post('username', TRUE),
 					'nama'          => $this->input->post('nama', TRUE),
 					'tanggal_lahir' => $this->input->post('tanggal_lahir', TRUE),
 					'tempat_lahir'  => $this->input->post('tempat_lahir', TRUE),
@@ -56,6 +60,30 @@
 			}
 
 			$nisn	= $this->input->post('nisn');
+			$this->db->where('nisn', $nisn);
+			$this->db->update($this->table, $data);
+		}
+
+		// Function for student login
+		function login($username, $password)
+		{
+			$this->db->where('username', $username);
+			$user = $this->db->get('tbl_siswa')->row_array();
+
+			if ($user) {
+				if (md5($password) === $user['password']) {
+					return $user;
+				} else {
+					return 'password_wrong';
+				}
+			}
+			return 'user_not_found';
+		}
+
+		// Function to update student password
+		function update_password($nisn, $new_password)
+		{
+			$data = array('password' => md5($new_password));
 			$this->db->where('nisn', $nisn);
 			$this->db->update($this->table, $data);
 		}

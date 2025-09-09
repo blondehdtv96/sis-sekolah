@@ -12,6 +12,7 @@
             <!-- button add -->
             <?php
                 echo anchor('guru/add', '<button class="btn bg-navy btn-flat margin">Tambah Data</button>');
+                echo anchor('guru/generate_schedule_from_curriculum', '<button class="btn bg-orange btn-flat margin">Generate Jadwal dari Kurikulum</button>', 'onclick="return confirm(\'Apakah Anda yakin ingin membuat jadwal dari kurikulum aktif?\')"');
             ?>
 
               <table id="mytable" class="table table-striped table-bordered table-hover table-full-width dataTable" cellspacing="0" width="100%">
@@ -21,6 +22,7 @@
                         <th>NUPTK</th>
                         <th>NAMA GURU</th>
                         <th>GENDER</th>
+                        <th>STATUS MATA PELAJARAN</th>
                         <th>AKSI</th>
                     </tr>
                 </thead>
@@ -74,8 +76,13 @@
                         "width": "150px"
                     },
                     {
+                        "data": "status_mapel",
+                        "width": "150px",
+                        "class": "text-center"
+                    },
+                    {
                         "data": "aksi",
-                        "width": "80px",
+                        "width": "200px",
                         "class": "text-center"
                     },
                 ]

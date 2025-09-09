@@ -8,6 +8,7 @@
 			parent::__construct();
 			$this->load->model('model_user');
 			$this->load->model('model_guru');
+			$this->load->model('model_siswa');
 		}
 		
 		function index()
@@ -38,6 +39,9 @@
 
 				// Cek login sebagai guru
 				$loginGuru = $this->model_guru->login($username, $password);
+
+				// Cek login sebagai siswa
+				$loginSiswa = $this->model_siswa->login($username, $password);
 
 				if (is_array($loginUser)) {
 					// Set session data untuk user
@@ -71,15 +75,32 @@
 
 					redirect('tampilan_utama');
 
+				} elseif (is_array($loginSiswa)) {
+					// Set session data untuk siswa
+					$sessionData = array(
+						'nisn' => $loginSiswa['nisn'],
+						'username' => $loginSiswa['username'],
+						'nama_lengkap' => $loginSiswa['nama'],
+						'kd_kelas' => $loginSiswa['kd_kelas'],
+						'id_level_user' => 4, // Level siswa
+						'logged_in' => TRUE
+					);
+					$this->session->set_userdata($sessionData);
+
+					// Set session timeout
+					$this->session->set_userdata('last_activity', time());
+
+					redirect('tampilan_utama');
+
 				} else {
 					// Handle specific error messages
 					$error_message = 'Terjadi kesalahan saat login.';
 					$error_type = 'login_failed';
 
-					if ($loginUser === 'user_not_found' && $loginGuru === 'user_not_found') {
+					if ($loginUser === 'user_not_found' && $loginGuru === 'user_not_found' && $loginSiswa === 'user_not_found') {
 						$error_message = '<strong>Username tidak ditemukan!</strong><br>Username yang Anda masukkan tidak terdaftar dalam sistem.';
 						$error_type = 'user_not_found';
-					} elseif (($loginUser === 'password_wrong' || $loginGuru === 'password_wrong')) {
+					} elseif (($loginUser === 'password_wrong' || $loginGuru === 'password_wrong' || $loginSiswa === 'password_wrong')) {
 						$error_message = '<strong>Password salah!</strong><br>Password yang Anda masukkan tidak cocok. Silakan periksa kembali.';
 						$error_type = 'password_wrong';
 					} else {
